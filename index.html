@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Dodge Tracker — Jamie</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e0f11;
+    --surface: #17191d;
+    --surface2: #1e2128;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #f0f0f0;
+    --muted: #888;
+    --hint: #555;
+    --accent: #4f8ef7;
+    --accent-dim: rgba(79,142,247,0.12);
+    --accent-border: rgba(79,142,247,0.3);
+    --success: #3ecf8e;
+    --success-dim: rgba(62,207,142,0.1);
+    --warn: #f5a623;
+    --warn-dim: rgba(245,166,35,0.1);
+    --danger: #f46b6b;
+    --danger-dim: rgba(244,107,107,0.1);
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 15px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  .app {
+    max-width: 420px;
+    margin: 0 auto;
+    padding: 0 0 80px;
+    min-height: 100vh;
+  }
+
+  /* Header */
+  .header {
+    padding: 20px 20px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .header-title { font-size: 20px; font-weight: 600; letter-spacing: -0.3px; }
+  .header-sub { font-size: 12px; color: var(--muted); margin-top: 1px; }
+  .settings-btn {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    border: 1px solid var(--border2);
+    background: var(--surface);
+    color: var(--muted);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    transition: all 0.15s;
+  }
+  .settings-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* Nav */
+  .nav {
+    display: flex;
+    gap: 4px;
+    padding: 16px 20px 0;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 0;
+  }
+  .nav-btn {
+    padding: 8px 14px;
+    font-size: 13px;
+    font-family: 'DM Sans', sans-serif;
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+    color: var(--muted);
+    margin-bottom: -1px;
+    transition: all 0.15s;
+    font-weight: 400;
+  }
+  .nav-btn.active { border-bottom-color: var(--accent); color: var(--text); font-weight: 500; }
+
+  /* Screens */
+  .screen { display: none; padding: 20px; }
+  .screen.active { display: block; }
+
+  /* Cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+  .card-title {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 12px;
+  }
+
+  /* Metrics */
+  .metric-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  .metric {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+  }
+  .metric-label { font-size: 11px; color: var(--hint); text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 6px; }
+  .metric-value { font-size: 26px; font-weight: 600; color: var(--text); letter-spacing: -0.5px; font-family: 'DM Mono', monospace; }
+  .metric-sub { font-size: 11px; color: var(--hint); margin-top: 3px; }
+
+  /* Badges */
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 3px 9px;
+    border-radius: 20px;
+    letter-spacing: 0.02em;
+  }
+  .badge-success { background: var(--success-dim); color: var(--success); border: 1px solid rgba(62,207,142,0.2); }
+  .badge-partial { background: var(--warn-dim); color: var(--warn); border: 1px solid rgba(245,166,35,0.2); }
+  .badge-fail { background: var(--danger-dim); color: var(--danger); border: 1px solid rgba(244,107,107,0.2); }
+  .badge-blue { background: var(--accent-dim); color: var(--accent); border: 1px solid var(--accent-border); }
+
+  /* Phase bar */
+  .phase-bar { display: flex; gap: 4px; margin: 8px 0; }
+  .phase {
+    flex: 1; padding: 7px 4px; border-radius: 6px;
+    font-size: 11px; text-align: center; font-weight: 500;
+  }
+  .p0 { background: rgba(255,255,255,0.05); color: var(--muted); }
+  .p1 { background: rgba(79,142,247,0.1); color: var(--accent); }
+  .p2 { background: rgba(245,166,35,0.1); color: var(--warn); }
+  .p3 { background: rgba(62,207,142,0.1); color: var(--success); }
+
+  /* Frame gap bar */
+  .frame-row { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
+  .frame-bar { flex: 1; height: 6px; background: var(--surface2); border-radius: 3px; overflow: hidden; }
+  .frame-fill { height: 100%; background: var(--accent); border-radius: 3px; transition: width 0.5s ease; }
+  .frame-val { font-size: 13px; font-weight: 500; font-family: 'DM Mono', monospace; color: var(--accent); min-width: 36px; }
+
+  /* Progress bars */
+  .prog-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .prog-label { font-size: 12px; color: var(--muted); width: 70px; flex-shrink: 0; }
+  .prog-bar { flex: 1; height: 4px; background: var(--surface2); border-radius: 2px; overflow: hidden; }
+  .prog-fill { height: 100%; border-radius: 2px; transition: width 0.4s ease; }
+  .prog-val { font-size: 12px; color: var(--hint); width: 20px; text-align: right; font-family: 'DM Mono', monospace; }
+
+  /* Upload area */
+  .upload-area {
+    border: 1px dashed var(--border2);
+    border-radius: var(--radius);
+    padding: 32px 16px;
+    text-align: center;
+    cursor: pointer;
+    margin-bottom: 12px;
+    transition: all 0.15s;
+  }
+  .upload-area:hover { border-color: var(--accent); background: var(--accent-dim); }
+  .upload-icon { font-size: 28px; margin-bottom: 8px; color: var(--hint); }
+  .upload-label { font-size: 14px; color: var(--muted); }
+  .upload-sub { font-size: 12px; color: var(--hint); margin-top: 4px; }
+
+  /* Form elements */
+  label.form-label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.05em; }
+  select, input[type=text], input[type=password] {
+    width: 100%;
+    font-size: 14px;
+    padding: 10px 12px;
+    border: 1px solid var(--border2);
+    border-radius: var(--radius-sm);
+    background: var(--surface2);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    margin-bottom: 14px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  select:focus, input:focus { border-color: var(--accent); }
+  select option { background: #1e2128; }
+
+  /* Seg buttons */
+  .seg { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+  .seg-btn {
+    padding: 7px 12px; font-size: 12px; font-weight: 500;
+    border: 1px solid var(--border2);
+    border-radius: 20px; background: none; cursor: pointer;
+    color: var(--muted); font-family: 'DM Sans', sans-serif;
+    transition: all 0.15s;
+  }
+  .seg-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .seg-btn.active { background: var(--accent-dim); border-color: var(--accent-border); color: var(--accent); }
+
+  /* Buttons */
+  .btn-primary {
+    width: 100%; padding: 13px; font-size: 14px; font-weight: 600;
+    background: var(--accent); color: #fff; border: none;
+    border-radius: var(--radius-sm); cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.15s; letter-spacing: 0.01em;
+  }
+  .btn-primary:hover { background: #3a7de8; }
+  .btn-primary:disabled { background: var(--surface2); color: var(--hint); cursor: not-allowed; }
+  .btn-secondary {
+    width: 100%; padding: 11px; font-size: 13px;
+    background: none; border: 1px solid var(--border2);
+    border-radius: var(--radius-sm); cursor: pointer;
+    color: var(--muted); font-family: 'DM Sans', sans-serif;
+    margin-top: 8px; transition: all 0.15s;
+  }
+  .btn-secondary:hover { border-color: var(--border2); color: var(--text); background: var(--surface2); }
+
+  /* Analyzing state */
+  .analyzing { text-align: center; padding: 60px 20px; }
+  .spinner {
+    width: 36px; height: 36px;
+    border: 2px solid var(--border2);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    margin: 0 auto 16px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .status-msg { font-size: 15px; color: var(--text); margin-bottom: 4px; }
+  .status-sub { font-size: 12px; color: var(--hint); }
+
+  /* API status banner */
+  .api-banner {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 14px; border-radius: var(--radius-sm);
+    margin-bottom: 12px; font-size: 13px;
+  }
+  .api-banner.set { background: var(--success-dim); color: var(--success); border: 1px solid rgba(62,207,142,0.15); }
+  .api-banner.unset { background: var(--warn-dim); color: var(--warn); border: 1px solid rgba(245,166,35,0.15); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .dot-green { background: var(--success); }
+  .dot-amber { background: var(--warn); }
+
+  /* Error box */
+  .error-box {
+    background: var(--danger-dim); border: 1px solid rgba(244,107,107,0.2);
+    border-radius: var(--radius-sm); padding: 12px 14px;
+    font-size: 13px; color: var(--danger); margin-bottom: 12px; line-height: 1.5;
+  }
+
+  /* Result sections */
+  .result-label { font-size: 11px; font-weight: 500; color: var(--hint); text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 6px; }
+  .result-text { font-size: 13px; color: var(--muted); line-height: 1.6; }
+  .result-section { margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+  .result-section:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
+
+  /* Clip history */
+  .clip-row { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); align-items: flex-start; }
+  .clip-row:last-child { border-bottom: none; }
+  .clip-num {
+    width: 30px; height: 30px; border-radius: 50%;
+    background: var(--surface2); display: flex; align-items: center;
+    justify-content: center; font-size: 11px; color: var(--hint);
+    font-family: 'DM Mono', monospace; flex-shrink: 0; margin-top: 2px;
+  }
+  .clip-info { flex: 1; }
+  .clip-title { font-size: 14px; font-weight: 500; color: var(--text); margin-bottom: 3px; }
+  .clip-meta { font-size: 12px; color: var(--hint); }
+  .clip-tags { display: flex; gap: 5px; margin-top: 6px; flex-wrap: wrap; }
+
+  /* Coaching */
+  .coaching-item { display: flex; gap: 10px; margin-bottom: 10px; align-items: flex-start; }
+  .coaching-num {
+    width: 22px; height: 22px; border-radius: 50%;
+    background: var(--accent-dim); color: var(--accent);
+    font-size: 11px; font-weight: 600; display: flex;
+    align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px;
+  }
+  .coaching-text { font-size: 13px; color: var(--muted); line-height: 1.6; }
+
+  /* Empty state */
+  .empty-state { text-align: center; padding: 48px 16px; color: var(--hint); font-size: 13px; }
+  .empty-icon { font-size: 32px; margin-bottom: 10px; opacity: 0.4; }
+
+  /* Key saved toast */
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    background: var(--success-dim); border: 1px solid rgba(62,207,142,0.2);
+    color: var(--success); padding: 10px 20px; border-radius: 20px;
+    font-size: 13px; font-weight: 500; opacity: 0;
+    transition: opacity 0.2s; pointer-events: none; z-index: 100;
+  }
+  .toast.show { opacity: 1; }
+
+  /* Bottom nav bar for mobile feel */
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    display: flex; max-width: 420px; margin: 0 auto;
+    padding: 8px 0 env(safe-area-inset-bottom, 8px);
+  }
+  .bottom-nav-btn {
+    flex: 1; padding: 8px 4px; background: none; border: none;
+    cursor: pointer; display: flex; flex-direction: column;
+    align-items: center; gap: 3px; color: var(--hint);
+    font-family: 'DM Sans', sans-serif; font-size: 10px;
+    transition: color 0.15s;
+  }
+  .bottom-nav-btn.active { color: var(--accent); }
+  .bottom-nav-btn svg { width: 20px; height: 20px; }
+
+  /* Divider */
+  .divider { height: 1px; background: var(--border); margin: 16px 0; }
+
+  @media (max-width: 420px) {
+    .bottom-nav { max-width: 100%; }
+    .app { max-width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="header">
+    <div>
+      <div class="header-title">Dodge tracker</div>
+      <div class="header-sub" id="header-sub">Jamie · 1 clip logged</div>
+    </div>
+    <button class="settings-btn" onclick="showScreen('settings')" title="Settings">⚙</button>
+  </div>
+
+  <div class="nav">
+    <button class="nav-btn active" onclick="showScreen('dashboard')">Dashboard</button>
+    <button class="nav-btn" onclick="showScreen('upload')">New clip</button>
+    <button class="nav-btn" onclick="showScreen('history')">History</button>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div class="screen active" id="screen-dashboard">
+    <div class="metric-grid">
+      <div class="metric">
+        <div class="metric-label">Clips</div>
+        <div class="metric-value" id="stat-clips">1</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Success rate</div>
+        <div class="metric-value" id="stat-rate">100%</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Avg frame gap</div>
+        <div class="metric-value" id="stat-gap">12f</div>
+        <div class="metric-sub">step 3 vs defender</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Top dodge</div>
+        <div class="metric-value" style="font-size:17px;padding-top:5px;" id="stat-top">Split</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Dodge breakdown</div>
+      <div id="dodge-breakdown">
+        <div class="prog-row"><div class="prog-label">Split</div><div class="prog-bar"><div class="prog-fill" style="width:100%;background:#4f8ef7;"></div></div><div class="prog-val">1</div></div>
+        <div class="prog-row"><div class="prog-label">Roll</div><div class="prog-bar"><div class="prog-fill" style="width:0%;background:#3ecf8e;"></div></div><div class="prog-val">0</div></div>
+        <div class="prog-row"><div class="prog-label">Face</div><div class="prog-bar"><div class="prog-fill" style="width:0%;background:#f5a623;"></div></div><div class="prog-val">0</div></div>
+        <div class="prog-row"><div class="prog-label">Q. mark</div><div class="prog-bar"><div class="prog-fill" style="width:0%;background:#c084fc;"></div></div><div class="prog-val">0</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Latest clip — step phases</div>
+      <div style="font-size:12px;color:var(--hint);margin-bottom:8px;" id="latest-meta">Split dodge · Shot</div>
+      <div class="phase-bar">
+        <div class="phase p0">Plant</div>
+        <div class="phase p1">Transfer</div>
+        <div class="phase p2">Drive</div>
+        <div class="phase p3" id="dash-phase3">Breakout ✓</div>
+      </div>
+      <div style="margin-top:14px;">
+        <div style="font-size:11px;color:var(--hint);text-transform:uppercase;letter-spacing:0.07em;margin-bottom:6px;">Frame gap</div>
+        <div class="frame-row">
+          <div class="frame-bar"><div class="frame-fill" id="dash-frame-fill" style="width:60%;"></div></div>
+          <div class="frame-val" id="dash-frame-val">~12f</div>
+        </div>
+        <div style="font-size:12px;color:var(--hint);margin-top:4px;" id="dash-separation">~1.5–2 yds separation · stick reach beaten</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Coaching notes</div>
+      <div id="dash-coaching">
+        <div class="coaching-item"><div class="coaching-num">1</div><div class="coaching-text">Forward lean on breakout step is generating significant separation — keep reinforcing.</div></div>
+        <div class="coaching-item"><div class="coaching-num">2</div><div class="coaching-text">Test off-hand split dodge to avoid becoming predictable to defenders.</div></div>
+        <div class="coaching-item"><div class="coaching-num">3</div><div class="coaching-text">Upload more clips to track whether step 1 explosiveness is consistent across situations.</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- UPLOAD -->
+  <div class="screen" id="screen-upload">
+    <div id="upload-form">
+      <div class="api-banner unset" id="api-banner">
+        <div class="dot dot-amber"></div>
+        <span>Add your Gemini API key in Settings to enable analysis</span>
+      </div>
+
+      <div class="upload-area" id="upload-area" onclick="triggerFileInput()">
+        <input type="file" id="file-input" accept="video/*" style="display:none;" onchange="onFileSelected(event)">
+        <div class="upload-icon">▲</div>
+        <div class="upload-label">Tap to upload a clip</div>
+        <div class="upload-sub">MP4, MOV — up to ~100MB</div>
+      </div>
+
+      <div class="card">
+        <label class="form-label">Dodge type</label>
+        <select id="dodge-type">
+          <option value="">— auto detect —</option>
+          <option value="Split">Split dodge</option>
+          <option value="Roll">Roll dodge</option>
+          <option value="Face">Face dodge</option>
+          <option value="Question mark">Question mark</option>
+          <option value="Rocker">Rocker</option>
+          <option value="Other">Other</option>
+        </select>
+        <label class="form-label">Outcome</label>
+        <div class="seg" id="outcome-seg">
+          <button class="seg-btn active" onclick="setOutcome(this,'Shot')">Shot</button>
+          <button class="seg-btn" onclick="setOutcome(this,'Goal')">Goal</button>
+          <button class="seg-btn" onclick="setOutcome(this,'Assist')">Assist</button>
+          <button class="seg-btn" onclick="setOutcome(this,'Turnover')">Turnover</button>
+          <button class="seg-btn" onclick="setOutcome(this,'Reset')">Reset</button>
+        </div>
+      </div>
+
+      <div id="error-box" class="error-box" style="display:none;"></div>
+      <button class="btn-primary" onclick="analyzeClip()">Analyze with Gemini</button>
+    </div>
+
+    <div id="analyzing-state" style="display:none;">
+      <div class="analyzing">
+        <div class="spinner"></div>
+        <div class="status-msg" id="status-msg">Uploading clip to Gemini...</div>
+        <div class="status-sub" id="status-sub">This may take 20–40 seconds</div>
+      </div>
+    </div>
+
+    <div id="result-state" style="display:none;">
+      <div style="font-size:16px;font-weight:600;margin-bottom:14px;">Analysis complete</div>
+      <div class="card">
+        <div class="result-section">
+          <div class="result-label">Dodge type</div>
+          <span class="badge badge-blue" id="res-dodge">Split</span>
+        </div>
+        <div class="result-section">
+          <div class="result-label">Success</div>
+          <span class="badge" id="res-success">Yes — hips cleared</span>
+        </div>
+        <div class="result-section">
+          <div class="result-label">Frame gap (step 3 vs defender)</div>
+          <div class="frame-row" style="margin-top:6px;">
+            <div class="frame-bar"><div class="frame-fill" id="res-frame-fill" style="width:60%;"></div></div>
+            <div class="frame-val" id="res-frame-val">~12f</div>
+          </div>
+        </div>
+        <div class="result-section">
+          <div class="result-label">Step phases</div>
+          <div class="phase-bar" style="margin-top:6px;">
+            <div class="phase p0">Plant</div>
+            <div class="phase p1">Transfer</div>
+            <div class="phase p2">Drive</div>
+            <div class="phase p3" id="res-phase3">Breakout ✓</div>
+          </div>
+        </div>
+        <div class="result-section">
+          <div class="result-label">AI summary</div>
+          <div class="result-text" id="res-summary"></div>
+        </div>
+        <div class="result-section">
+          <div class="result-label">Coaching recommendation</div>
+          <div class="result-text" id="res-coaching"></div>
+        </div>
+      </div>
+      <button class="btn-primary" onclick="saveClip()">Save to history</button>
+      <button class="btn-secondary" onclick="resetUpload()">Analyze another clip</button>
+    </div>
+  </div>
+
+  <!-- HISTORY -->
+  <div class="screen" id="screen-history">
+    <div style="font-size:16px;font-weight:600;margin-bottom:14px;">Clip history</div>
+    <div id="history-list"></div>
+    <div id="history-empty" class="empty-state">
+      <div class="empty-icon">📋</div>
+      No clips yet. Upload your first clip to get started.
+    </div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div class="screen" id="screen-settings">
+    <div style="font-size:16px;font-weight:600;margin-bottom:16px;">Settings</div>
+
+    <div class="card">
+      <div style="font-size:14px;font-weight:500;margin-bottom:4px;">Gemini API key</div>
+      <div style="font-size:13px;color:var(--hint);margin-bottom:14px;line-height:1.6;">
+        Your key is stored in your browser only — never sent anywhere except directly to Google's Gemini API.
+        Get one free at <a href="https://aistudio.google.com" target="_blank" style="color:var(--accent);">aistudio.google.com</a>
+      </div>
+      <label class="form-label">Paste key</label>
+      <input type="password" id="api-key-input" placeholder="AIzaSy..." style="font-family:'DM Mono',monospace;font-size:13px;">
+      <button class="btn-primary" onclick="saveApiKey()">Save key</button>
+      <div id="key-saved" style="display:none;font-size:13px;color:var(--success);margin-top:10px;">✓ Key saved</div>
+    </div>
+
+    <div class="card">
+      <div style="font-size:14px;font-weight:500;margin-bottom:4px;">Analysis prompt</div>
+      <div style="font-size:13px;color:var(--hint);line-height:1.6;">
+        Every clip is analyzed using the full step-phase methodology — plant, transfer, drive, breakout — plus frame gap, stick protection, acceleration, and coaching notes.
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="font-size:14px;font-weight:500;margin-bottom:4px;">Player</div>
+      <div style="font-size:13px;color:var(--hint);">Currently tracking: <span style="color:var(--text);">Jamie</span></div>
+      <div class="divider"></div>
+      <button class="btn-secondary" onclick="clearData()" style="color:var(--danger);border-color:rgba(244,107,107,0.2);">Clear all clip data</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast">Key saved</div>
+
+<script>
+const DODGE_PROMPT = `You are an expert girls lacrosse analyst specializing in dodging mechanics. Analyze this video clip carefully.
+
+Watch for the ball carrier attempting to beat a defender. Apply the step-phase methodology:
+- Step 0 (Plant): ball carrier plants foot to initiate
+- Step 1 (Transfer): push off, weight transfer begins, defender starts reacting
+- Step 2 (Drive): drive foot comes through, defender mid-recovery
+- Step 3 (Breakout): ball carrier's power step — note if defender is still on step 2
+
+Return ONLY a valid JSON object with no preamble, markdown fences, or extra text:
+{
+  "dodge": "Split / Roll / Face / Question mark / Rocker / Other",
+  "success": "yes / partial / no",
+  "frameGap": <integer: estimated frames between player step 3 and defender step 2-3, e.g. 10>,
+  "separation": "<yards separation at breakout, e.g. 1.5-2 yds>",
+  "stickProtection": "good / average / poor",
+  "acceleration": "accelerated / maintained / decelerated",
+  "hipsClear": true or false,
+  "timestamp": "<approximate timestamp of dodge peak, e.g. 0:07>",
+  "summary": "<2 sentences describing the mechanical execution>",
+  "coaching": "<1 specific, actionable coaching recommendation>"
+}`;
+
+let geminiKey = localStorage.getItem('dodge_tracker_key') || '';
+let selectedOutcome = 'Shot';
+let selectedFile = null;
+let pendingClip = null;
+let clips = JSON.parse(localStorage.getItem('dodge_tracker_clips') || 'null') || [
+  { id: 1, dodge: 'Split', success: 'yes', frameGap: 12, outcome: 'Shot', summary: 'Hips cleared at step 3 while defender still recovering. ~1.5–2 yards of separation created.', coaching: 'Test off-hand split to avoid predictability.', separation: '1.5-2 yds' }
+];
+
+function saveClipsToStorage() {
+  localStorage.setItem('dodge_tracker_clips', JSON.stringify(clips));
+}
+
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+  const navNames = ['dashboard','upload','history'];
+  const idx = navNames.indexOf(name);
+  if (idx >= 0) document.querySelectorAll('.nav-btn')[idx].classList.add('active');
+  if (name === 'history') renderHistory();
+  if (name === 'upload') updateApiBanner();
+  if (name === 'settings' && geminiKey) document.getElementById('api-key-input').placeholder = '••••••••••••••••';
+}
+
+function updateApiBanner() {
+  const b = document.getElementById('api-banner');
+  if (geminiKey) {
+    b.className = 'api-banner set';
+    b.innerHTML = '<div class="dot dot-green"></div><span>Gemini API connected — ready to analyze</span>';
+  } else {
+    b.className = 'api-banner unset';
+    b.innerHTML = '<div class="dot dot-amber"></div><span>Add your Gemini API key in Settings to enable analysis</span>';
+  }
+}
+
+function saveApiKey() {
+  const val = document.getElementById('api-key-input').value.trim();
+  if (!val) return;
+  geminiKey = val;
+  localStorage.setItem('dodge_tracker_key', val);
+  document.getElementById('api-key-input').value = '';
+  document.getElementById('api-key-input').placeholder = '••••••••••••••••';
+  showToast('API key saved');
+  updateApiBanner();
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function clearData() {
+  if (!confirm('Clear all clip data? This cannot be undone.')) return;
+  clips = [];
+  saveClipsToStorage();
+  updateDashboard();
+  showToast('Data cleared');
+}
+
+function setOutcome(btn, val) {
+  selectedOutcome = val;
+  document.querySelectorAll('#outcome-seg .seg-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function triggerFileInput() { document.getElementById('file-input').click(); }
+
+function onFileSelected(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  selectedFile = file;
+  const area = document.getElementById('upload-area');
+  const sizeMB = (file.size / 1024 / 1024).toFixed(1);
+  area.innerHTML = `<input type="file" id="file-input" accept="video/*" style="display:none;" onchange="onFileSelected(event)"><div class="upload-icon" style="font-size:20px;color:var(--success);">✓</div><div class="upload-label" style="color:var(--text);font-weight:500;">${file.name}</div><div class="upload-sub">${sizeMB} MB · tap to change</div>`;
+  area.onclick = triggerFileInput;
+  document.getElementById('error-box').style.display = 'none';
+}
+
+async function analyzeClip() {
+  if (!selectedFile) { showError('Please select a video clip first.'); return; }
+  if (!geminiKey) { showError('Please add your Gemini API key in Settings first.'); return; }
+  document.getElementById('upload-form').style.display = 'none';
+  document.getElementById('analyzing-state').style.display = 'block';
+  try {
+    setStatus('Uploading clip to Gemini...', 'May take 20–40s for larger files');
+    const uploaded = await uploadToGemini(selectedFile);
+    setStatus('Processing video...', 'Gemini is analyzing frame by frame');
+    await waitForActive(uploaded.name);
+    setStatus('Analyzing dodge mechanics...', 'Extracting step phases and frame gap');
+    const result = await analyzeWithGemini(uploaded.uri, selectedFile.type || 'video/mp4');
+    showResult(result);
+  } catch(err) {
+    document.getElementById('upload-form').style.display = 'block';
+    document.getElementById('analyzing-state').style.display = 'none';
+    showError('Error: ' + (err.message || 'Check your API key and try again.'));
+  }
+}
+
+function setStatus(msg, sub) {
+  document.getElementById('status-msg').textContent = msg;
+  document.getElementById('status-sub').textContent = sub;
+}
+
+async function uploadToGemini(file) {
+  const mime = file.type || 'video/mp4';
+  const boundary = 'gc0p4Jq0M2Yt08j34c4';
+  const meta = JSON.stringify({ file: { display_name: file.name } });
+  const fileBytes = await file.arrayBuffer();
+  const enc = new TextEncoder();
+  const p1 = enc.encode(`--${boundary}\r\nContent-Type: application/json; charset=utf-8\r\n\r\n${meta}\r\n--${boundary}\r\nContent-Type: ${mime}\r\n\r\n`);
+  const p2 = enc.encode(`\r\n--${boundary}--`);
+  const body = new Uint8Array(p1.length + fileBytes.byteLength + p2.length);
+  body.set(p1, 0);
+  body.set(new Uint8Array(fileBytes), p1.length);
+  body.set(p2, p1.length + fileBytes.byteLength);
+  const res = await fetch(`https://generativelanguage.googleapis.com/upload/v1beta/files?key=${geminiKey}`, {
+    method: 'POST',
+    headers: { 'Content-Type': `multipart/related; boundary=${boundary}`, 'X-Goog-Upload-Protocol': 'multipart' },
+    body
+  });
+  if (!res.ok) { const e = await res.json().catch(()=>({})); throw new Error(e?.error?.message || `Upload failed (${res.status})`); }
+  const d = await res.json();
+  return { name: d.file.name, uri: d.file.uri };
+}
+
+async function waitForActive(name) {
+  for (let i = 0; i < 40; i++) {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/${name}?key=${geminiKey}`);
+    const d = await r.json();
+    if (d.state === 'ACTIVE') return;
+    if (d.state === 'FAILED') throw new Error('Gemini failed to process the video.');
+    await new Promise(r => setTimeout(r, 3000));
+  }
+  throw new Error('Video processing timed out. Try a shorter clip.');
+}
+
+async function analyzeWithGemini(uri, mime) {
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${geminiKey}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ contents: [{ parts: [{ file_data: { mime_type: mime, file_uri: uri } }, { text: DODGE_PROMPT }] }] })
+  });
+  if (!res.ok) { const e = await res.json().catch(()=>({})); throw new Error(e?.error?.message || `Analysis failed (${res.status})`); }
+  const d = await res.json();
+  const text = d.candidates?.[0]?.content?.parts?.map(p => p.text||'').join('') || '';
+  const clean = text.replace(/```json|```/g,'').trim();
+  try { return JSON.parse(clean); } catch { throw new Error('Could not parse Gemini response. Please try again.'); }
+}
+
+function showResult(data) {
+  document.getElementById('analyzing-state').style.display = 'none';
+  document.getElementById('result-state').style.display = 'block';
+  const dodge = data.dodge || document.getElementById('dodge-type').value || 'Unknown';
+  document.getElementById('res-dodge').textContent = dodge;
+  const sb = document.getElementById('res-success');
+  if (data.success === 'yes') { sb.textContent = 'Yes — hips cleared'; sb.className = 'badge badge-success'; }
+  else if (data.success === 'partial') { sb.textContent = 'Partial'; sb.className = 'badge badge-partial'; }
+  else { sb.textContent = 'No'; sb.className = 'badge badge-fail'; }
+  const gap = parseInt(data.frameGap) || 10;
+  document.getElementById('res-frame-fill').style.width = Math.min(100, Math.round((gap/20)*100)) + '%';
+  document.getElementById('res-frame-val').textContent = '~' + gap + 'f';
+  document.getElementById('res-summary').textContent = data.summary || '—';
+  document.getElementById('res-coaching').textContent = data.coaching || '—';
+  const p3 = document.getElementById('res-phase3');
+  p3.textContent = data.success === 'yes' ? 'Breakout ✓' : data.success === 'partial' ? 'Breakout ~' : 'Breakout ✗';
+  pendingClip = { dodge, success: data.success, frameGap: gap, outcome: selectedOutcome, summary: data.summary, coaching: data.coaching, separation: data.separation || '' };
+}
+
+function saveClip() {
+  if (pendingClip) { clips.push({ id: clips.length + 1, ...pendingClip }); saveClipsToStorage(); updateDashboard(); }
+  showToast('Clip saved');
+  resetUpload();
+  showScreen('history');
+  document.querySelectorAll('.nav-btn').forEach((b,i) => b.classList.toggle('active', i===2));
+}
+
+function resetUpload() {
+  selectedFile = null; pendingClip = null;
+  document.getElementById('upload-form').style.display = 'block';
+  document.getElementById('analyzing-state').style.display = 'none';
+  document.getElementById('result-state').style.display = 'none';
+  document.getElementById('error-box').style.display = 'none';
+  document.getElementById('dodge-type').value = '';
+  const area = document.getElementById('upload-area');
+  area.innerHTML = `<input type="file" id="file-input" accept="video/*" style="display:none;" onchange="onFileSelected(event)"><div class="upload-icon">▲</div><div class="upload-label">Tap to upload a clip</div><div class="upload-sub">MP4, MOV — up to ~100MB</div>`;
+  area.onclick = triggerFileInput;
+  document.querySelectorAll('#outcome-seg .seg-btn').forEach((b,i) => b.classList.toggle('active', i===0));
+  selectedOutcome = 'Shot';
+}
+
+function showError(msg) {
+  const b = document.getElementById('error-box');
+  b.textContent = msg; b.style.display = 'block';
+}
+
+function updateDashboard() {
+  const n = clips.length;
+  document.getElementById('stat-clips').textContent = n;
+  document.getElementById('header-sub').textContent = `Jamie · ${n} clip${n!==1?'s':''} logged`;
+  const s = clips.filter(c=>c.success==='yes').length;
+  document.getElementById('stat-rate').textContent = n ? Math.round((s/n)*100)+'%' : '—';
+  const avgGap = n ? Math.round(clips.reduce((a,c)=>a+(c.frameGap||0),0)/n) : 0;
+  document.getElementById('stat-gap').textContent = avgGap + 'f';
+  const counts = {};
+  clips.forEach(c => counts[c.dodge]=(counts[c.dodge]||0)+1);
+  const top = Object.entries(counts).sort((a,b)=>b[1]-a[1])[0];
+  document.getElementById('stat-top').textContent = top ? top[0] : '—';
+  const types = ['Split','Roll','Face','Question mark'];
+  const colors = ['#4f8ef7','#3ecf8e','#f5a623','#c084fc'];
+  const max = Math.max(...types.map(t=>counts[t]||0), 1);
+  document.getElementById('dodge-breakdown').innerHTML = types.map((t,i)=>
+    `<div class="prog-row"><div class="prog-label">${t==='Question mark'?'Q. mark':t}</div><div class="prog-bar"><div class="prog-fill" style="width:${Math.round(((counts[t]||0)/max)*100)}%;background:${colors[i]};"></div></div><div class="prog-val">${counts[t]||0}</div></div>`
+  ).join('');
+  if (n > 0) {
+    const last = clips[clips.length-1];
+    document.getElementById('latest-meta').textContent = `${last.dodge} dodge · ${last.outcome}`;
+    document.getElementById('dash-frame-fill').style.width = Math.min(100, Math.round(((last.frameGap||10)/20)*100)) + '%';
+    document.getElementById('dash-frame-val').textContent = '~' + (last.frameGap||10) + 'f';
+    if (last.separation) document.getElementById('dash-separation').textContent = last.separation + ' separation';
+    const p3 = document.getElementById('dash-phase3');
+    p3.textContent = last.success === 'yes' ? 'Breakout ✓' : last.success === 'partial' ? 'Breakout ~' : 'Breakout ✗';
+    if (last.coaching) {
+      document.getElementById('dash-coaching').innerHTML = `<div class="coaching-item"><div class="coaching-num">1</div><div class="coaching-text">${last.coaching}</div></div>`;
+    }
+  }
+}
+
+function renderHistory() {
+  const list = document.getElementById('history-list');
+  const empty = document.getElementById('history-empty');
+  if (!clips.length) { list.innerHTML=''; empty.style.display='block'; return; }
+  empty.style.display = 'none';
+  list.innerHTML = clips.slice().reverse().map(c=>`
+    <div class="clip-row">
+      <div class="clip-num">${String(c.id).padStart(2,'0')}</div>
+      <div class="clip-info">
+        <div class="clip-title">${c.dodge} dodge</div>
+        <div class="clip-meta">${c.outcome} · ~${c.frameGap}f gap${c.separation?' · '+c.separation:''}</div>
+        <div class="clip-tags">
+          <span class="badge ${c.success==='yes'?'badge-success':c.success==='partial'?'badge-partial':'badge-fail'}">${c.success==='yes'?'Success':c.success==='partial'?'Partial':'Fail'}</span>
+          <span class="badge badge-blue">${c.dodge}</span>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+updateApiBanner();
+updateDashboard();
+renderHistory();
+</script>
+</body>
+</html>
